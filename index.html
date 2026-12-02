@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আমার মনের কথা — Special Proposal</title>
+
+  <!-- Google Fonts: Bold Bangla (Hind Siliguri) & Modern Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Three.js, GSAP, Canvas Confetti -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0b0312;
+      --bg-deep: #24072d;
+      --rose: #ff3b7f;
+      --rose-glow: rgba(255, 59, 127, 0.45);
+      --gold: #ffd166;
+      --glass-bg: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.2);
+      --text-main: #ffffff;
+      --text-soft: #f5dce8;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, #2b0838 0%, #12041d 55%, #07010d 100%);
+      color: var(--text-main);
+      font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+      font-weight: 600;
+    }
+
+    /* 3D Canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Liquid Love Gooey Blobs */
+    .liquid-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      filter: url('#goo') blur(14px);
+      opacity: 0.55;
+    }
+
+    .liquid-blob {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ff6b9d, #c9184a);
+      will-change: transform;
+    }
+
+    .blob-1 { width: 240px; height: 240px; top: 10%; left: 10%; }
+    .blob-2 { width: 200px; height: 200px; bottom: 12%; right: 12%; background: radial-gradient(circle at 30% 30%, #ff9ebb, #9d174d); }
+    .blob-3 { width: 150px; height: 150px; top: 55%; left: 18%; background: radial-gradient(circle at 30% 30%, #ffd166, #e11d48); }
+
+    /* Top Controls */
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 30;
+      display: flex;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(22, 7, 34, 0.7);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .icon-btn:hover {
+      transform: scale(1.06);
+      background: rgba(255, 59, 127, 0.25);
+    }
+
+    /* Main Stage Container */
+    .app-container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .stage-screen {
+      position: absolute;
+      width: 100%;
+      max-width: 520px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+      opacity: 0;
+    }
+
+    .stage-screen.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    /* Glass Card */
+    .glass-card {
+      width: 100%;
+      padding: 24px 22px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.13), rgba(255,255,255,0.04));
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+
+    h1, h2, h3, p, span, button {
+      font-weight: 700;
+    }
+
+    .title-bold {
+      font-size: clamp(1.65rem, 5vw, 2.3rem);
+      font-weight: 700;
+      line-height: 1.3;
+      color: #fff;
+      text-shadow: 0 4px 20px rgba(255, 59, 127, 0.35);
+    }
+
+    .subtitle-bold {
+      font-size: clamp(1.05rem, 3.5vw, 1.25rem);
+      font-weight: 600;
+      line-height: 1.6;
+      color: var(--text-soft);
+      margin-top: 8px;
+    }
+
+    /* Character Showcase (Smooth, No Jitter) */
+    .character-stage {
+      position: relative;
+      width: 230px;
+      height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+    }
+
+    .character-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(255, 59, 127, 0.28));
+      mix-blend-mode: lighten;
+      -webkit-mask-image: radial-gradient(circle, #000 68%, rgba(0,0,0,0) 100%);
+      mask-image: radial-gradient(circle, #000 68%, rgba(0,0,0,0) 100%);
+      will-change: transform, opacity;
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      position: relative;
+      padding: 14px 20px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(14px);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.5;
+      max-width: 92%;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      margin-top: 14px;
+      padding: 13px 28px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff3b7f, #ff758f);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 25px var(--rose-glow);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 30px rgba(255, 59, 127, 0.6);
+    }
+
+    .btn-secondary {
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 209, 102, 0.5);
+      background: rgba(255, 209, 102, 0.14);
+      color: var(--gold);
+      font-size: 1.02rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 209, 102, 0.24);
+    }
+
+    .compliment-box {
+      margin-top: 12px;
+      min-height: 36px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* Proposal Action Buttons */
+    .proposal-actions {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      min-height: 54px;
+    }
+
+    .btn-yes {
+      padding: 14px 30px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff2a6d, #ff85a1);
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(255, 42, 109, 0.55);
+      transition: transform 0.25s ease;
+    }
+
+    .btn-yes:hover {
+      transform: scale(1.06);
+    }
+
+    .btn-no {
+      padding: 13px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      will-change: transform;
+      z-index: 25;
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 22px;
+      border-radius: 24px;
+      background: #1a0729;
+      border: 1px solid var(--glass-border);
+      text-align: left;
+    }
+
+    .modal-card label {
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 4px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-soft);
+    }
+
+    .modal-card input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.07);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 600;
+    }
+
+    /* Floating Flying Hearts */
+    .flying-heart {
+      position: fixed;
+      font-size: 1.6rem;
+      pointer-events: none;
+      z-index: 20;
+      will-change: transform, opacity;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SVG Gooey Filter for Liquid Love Effect -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <filter id="goo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blur" />
+        <feColorMatrix in="blur" mode="matrix"
+          values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Three.js 3D Background -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Liquid Love Blobs -->
+  <div class="liquid-layer">
+    <div class="liquid-blob blob-1"></div>
+    <div class="liquid-blob blob-2"></div>
+    <div class="liquid-blob blob-3"></div>
+  </div>
+
+  <!-- Top Controls -->
+  <div class="top-bar">
+    <button class="icon-btn" id="music-toggle" title="মিউজিক অন/অফ">🔊</button>
+    <button class="icon-btn" id="settings-open" title="সেটিংস">⚙️</button>
+  </div>
+
+  <!-- Main Interactive Stages -->
+  <main class="app-container">
+
+    <!-- Stage 0: Intro -->
+    <section class="stage-screen active" id="stage-0">
+      <div class="glass-card">
+        <h1 class="title-bold">তোমার জন্য এক বিশেষ সারপ্রাইজ ❤️</h1>
+        <p class="subtitle-bold">মনের কিছু গোপন কথা লুকিয়ে আছে প্রতিটি ধাপে...</p>
+        <button class="btn-primary" id="start-btn">সারপ্রাইজ খুলতে ট্যাপ করো 💖</button>
+      </div>
+    </section>
+
+    <!-- Stage 1: Greeting (Wave) -->
+    <section class="stage-screen" id="stage-1">
+      <div class="speech-bubble" id="bubble-1"></div>
+      <div class="character-stage" id="char-wrap-1">
+        <img class="character-img" id="img-wave" alt="Wave Pose" />
+      </div>
+      <div class="glass-card">
+        <h2 class="title-bold">হাই! কেমন আছো তুমি?</h2>
+        <button class="btn-primary" onclick="goToStage(2)">পরের ধাপ →</button>
+      </div>
+    </section>
+
+    <!-- Stage 2: Sweet Confession (Shy) -->
+    <section class="stage-screen" id="stage-2">
+      <div class="speech-bubble" id="bubble-2"></div>
+      <div class="character-stage" id="char-wrap-2">
+        <img class="character-img" id="img-shy" alt="Shy Pose" />
+      </div>
+      <div class="glass-card">
+        <h2 class="title-bold">তুমি আমার কাছে সবচেয়ে خاص</h2>
+        <p class="subtitle-bold">তোমার হাসিটাই আমার সারাদিনের সবচেয়ে বড় শক্তি।</p>
+        <button class="btn-secondary" id="compliment-btn">গোপন প্রশংসা দেখো ✨</button>
+        <div class="compliment-box" id="compliment-text"></div>
+        <button class="btn-primary" onclick="goToStage(3)">আরেকটু সামনে চলো →</button>
+      </div>
+    </section>
+
+    <!-- Stage 3: Flying Kiss (Kiss) -->
+    <section class="stage-screen" id="stage-3">
+      <div class="speech-bubble" id="bubble-3"></div>
+      <div class="character-stage" id="char-wrap-3">
+        <img class="character-img" id="img-kiss" alt="Kiss Pose" />
+      </div>
+      <div class="glass-card">
+        <h2 class="title-bold">একরাশ ভালোবাসা আর উড়ন্ত চুমু 😘</h2>
+        <p class="subtitle-bold">প্রতিটি মুহূর্তে শুধু তোমাকেই অনুভব করি।</p>
+        <button class="btn-primary" onclick="goToStage(4)">শেষ ধাপে চলো 💍</button>
+      </div>
+    </section>
+
+    <!-- Stage 4: Big Proposal (Propose) -->
+    <section class="stage-screen" id="stage-4">
+      <div class="speech-bubble" id="bubble-4"></div>
+      <div class="character-stage" id="char-wrap-4">
+        <img class="character-img" id="img-propose" alt="Propose Pose" />
+      </div>
+      <div class="glass-card">
+        <h2 class="title-bold">Will You Be Mine Forever?<br/>তুমি কি সারাজীবনের জন্য আমার হবে?</h2>
+        <div class="proposal-actions">
+          <button class="btn-yes" id="yes-btn">হ্যাঁ, সারাজীবন! ❤️</button>
+          <button class="btn-no" id="no-btn">না</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 5: Celebration -->
+    <section class="stage-screen" id="stage-5">
+      <div class="character-stage" id="char-wrap-5">
+        <img class="character-img" id="img-celebrate" alt="Celebrate Pose" />
+      </div>
+      <div class="glass-card">
+        <h2 class="title-bold">ইয়েস! আমি পৃথিবীর সবচেয়ে সুখী মানুষ! 🎉💖</h2>
+        <p class="subtitle-bold">আজ থেকে শুরু হলো আমাদের ভালোবাসার নতুন অধ্যায়।</p>
+        <a id="whatsapp-link" target="_blank" rel="noopener noreferrer" style="text-decoration:none; display:inline-block;">
+          <button class="btn-primary">WhatsApp-এ 'হ্যাঁ' পাঠাও 💌</button>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal-card">
+      <h3 class="title-bold" style="font-size:1.35rem;">কাস্টমাইজেশন সেটিংস ⚙️</h3>
+      <label>Wave Image URL (অথবা নিচে ফাইল নির্বাচন করুন)</label>
+      <input type="text" id="cfg-wave" />
+      <input type="file" accept="image/*" data-target="wave" style="margin-top:6px;" />
+
+      <label>Shy Image URL</label>
+      <input type="text" id="cfg-shy" />
+      <input type="file" accept="image/*" data-target="shy" style="margin-top:6px;" />
+
+      <label>Kiss Image URL</label>
+      <input type="text" id="cfg-kiss" />
+      <input type="file" accept="image/*" data-target="kiss" style="margin-top:6px;" />
+
+      <label>Propose Image URL</label>
+      <input type="text" id="cfg-propose" />
+      <input type="file" accept="image/*" data-target="propose" style="margin-top:6px;" />
+
+      <label>WhatsApp নম্বর (দেশের কোডসহ, যেমন: 88017XXXXXXXX)</label>
+      <input type="text" id="cfg-wa-number" />
+
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button class="btn-primary" id="save-settings" style="margin-top:0; padding:10px 20px;">সেভ করুন</button>
+        <button class="btn-secondary" id="close-settings" style="padding:10px 18px;">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIG: আপনার ছবি ও মেসেজ এখানে কাস্টমাইজ করুন
+    // ==========================================
+    const CONFIG = {
+      images: {
+        wave: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjKT1WiI41I-J95WOkvOs1Y3__tzkm_JLF_puQSEdtDYlNuPrrvyvmeajHnhoW-RTyorK2-0-PaqAShO6gwRmAMMr5PFGHknynISw2Q7b2wlnGur07vUyHUdiaq4qY7fbtmHCo0ZgV7vYpd1dKgx8XdW3uL2P4ewZclaBtU-FliT5y8ofeCctgJE0mrFCh-/s1024/IMG_20261202_210202.png",
+        shy: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgU86t-oBKKFZvjFWM11K4Zwg0oDazKyzL-KMWmSo1SfsSGOV-Fiqi9KomNyGQl4MNCmDSAQApiqVOjd4tdKL04gjEscNg1Egg360MIkxTixVQMXdEprfjY5ejtop2_se5cWiZyT-4wrtAQhDaIsoSfF3MolhY2i3ZAJ7WxUwfoERvb-KtD-C9PbrOZk1uv/s1024/IMG_20261202_210144.png",
+        kiss: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiqMWRyFGbGCjjS92DpzUzalZmn_t1CfsrqM-UltovO0bohqBt6R1RiUVvdPmQSYRH1c4jqYowhOd9eSg9het5fL2gP26yowK59cAh2DpxGyu399zyM78Rh-cTxcUTpRGxWQwYD1Kj5gT4R26GCMWjWr2kFXrYR1SEFAxET01ejzYzMOXwdI5BT8qhTWd6y/s1024/IMG_20261202_210154.png",
+        propose: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiqMWRyFGbGCjjS92DpzUzalZmn_t1CfsrqM-UltovO0bohqBt6R1RiUVvdPmQSYRH1c4jqYowhOd9eSg9het5fL2gP26yowK59cAh2DpxGyu399zyM78Rh-cTxcUTpRGxWQwYD1Kj5gT4R26GCMWjWr2kFXrYR1SEFAxET01ejzYzMOXwdI5BT8qhTWd6y/s1024/IMG_20261202_210154.png"
+      },
+      dialogues: {
+        1: "হাই! তোমার জন্য আমার মনের কিছু কথা আছে...",
+        2: "সত্যি বলতে, তুমি পাশে থাকলে সবকিছুই খুব সুন্দর লাগে।",
+        3: "এই নাও, তোমার জন্য অনেক ভালোবাসা আর ফ্লাইং কিস!",
+        4: "তুমি কি সারাজীবনের জন্য আমার হাতটা ধরে রাখবে?"
+      },
+      compliments: [
+        "তোমার চোখের মায়ায় হারিয়ে যাওয়াটা আমার সবচেয়ে প্রিয় অভ্যাস ✨",
+        "তুমি হাসলে যেন চারপাশে বসন্ত নেমে আসে 🌸",
+        "আমার জীবনের সবচেয়ে সুন্দর উপহার তুমি 💖",
+        "তোমার সাথে কথা বললেই মনটা এক নিমেষে ভালো হয়ে যায় 🌟"
+      ],
+      noButtonTexts: [
+        "আরে! ভুল বাটনে চাপ পড়ছে 😉",
+        "আরেকবার ভাবো তো! 💕",
+        "ধরতে পারবে না তো! 😄",
+        "হ্যাঁ বাটনটা অনেক বেশি কিউট! ❤️"
+      ],
+      whatsappNumber: "8801700000000",
+      whatsappMessage: "হ্যাঁ! আমি সারাজীবনের জন্য তোমার হতে রাজি ❤️💍"
+    };
+
+    // Apply Images
+    function applyImages() {
+      document.getElementById("img-wave").src = CONFIG.images.wave;
+      document.getElementById("img-shy").src = CONFIG.images.shy;
+      document.getElementById("img-kiss").src = CONFIG.images.kiss;
+      document.getElementById("img-propose").src = CONFIG.images.propose;
+      document.getElementById("img-celebrate").src = CONFIG.images.propose;
+      updateWhatsAppLink();
+    }
+
+    function updateWhatsAppLink() {
+      const cleanNum = CONFIG.whatsappNumber.replace(/\D/g, "");
+      const encoded = encodeURIComponent(CONFIG.whatsappMessage);
+      document.getElementById("whatsapp-link").href = `https://wa.me/${cleanNum}?text=${encoded}`;
+    }
+
+    applyImages();
+
+    // ==========================================
+    // Smooth GSAP Ambient & Liquid Love Motion
+    // ==========================================
+    gsap.to(".blob-1", { x: 45, y: 30, scale: 1.08, duration: 7, repeat: -1, yoyo: true, ease: "sine.inOut" });
+    gsap.to(".blob-2", { x: -40, y: -25, scale: 1.06, duration: 8.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
+    gsap.to(".blob-3", { x: 30, y: -35, scale: 1.05, duration: 6.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
+
+    gsap.to(".character-stage", {
+      y: -8,
+      duration: 2.6,
+      repeat: -1,
+      yoyo: true,
+      ease: "sine.inOut"
+    });
+
+    // ==========================================
+    // Typewriter Effect
+    // ==========================================
+    let typeTimer = null;
+    function typeText(el, text) {
+      clearInterval(typeTimer);
+      el.textContent = "";
+      let idx = 0;
+      typeTimer = setInterval(() => {
+        el.textContent += text.charAt(idx);
+        idx++;
+        if (idx >= text.length) clearInterval(typeTimer);
+      }, 38);
+    }
+
+    // ==========================================
+    // Stage Navigation
+    // ==========================================
+    let currentStage = 0;
+    function goToStage(nextStage) {
+      const prevEl = document.getElementById(`stage-${currentStage}`);
+      const nextEl = document.getElementById(`stage-${nextStage}`);
+      if (!nextEl || currentStage === nextStage) return;
+
+      gsap.to(prevEl, {
+        opacity: 0,
+        y: -14,
+        duration: 0.35,
+        ease: "power2.out",
+        onComplete: () => {
+          prevEl.classList.remove("active");
+          nextEl.classList.add("active");
+          gsap.fromTo(nextEl,
+            { opacity: 0, y: 18 },
+            { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }
+          );
+        }
+      });
+
+      currentStage = nextStage;
+
+      if (CONFIG.dialogues[nextStage]) {
+        const bubble = document.getElementById(`bubble-${nextStage}`);
+        if (bubble) typeText(bubble, CONFIG.dialogues[nextStage]);
+      }
+
+      if (nextStage === 3) {
+        spawnHeartBurst(14);
+      }
+
+      if (nextStage === 4) {
+        shiftLightingWarm();
+      }
+    }
+
+    document.getElementById("start-btn").addEventListener("click", () => {
+      startAmbientMusic();
+      goToStage(1);
+    });
+
+    // Secret Compliments
+    let compIdx = 0;
+    document.getElementById("compliment-btn").addEventListener("click", () => {
+      const box = document.getElementById("compliment-text");
+      const line = CONFIG.compliments[compIdx % CONFIG.compliments.length];
+      compIdx++;
+      gsap.fromTo(box, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" });
+      box.textContent = line;
+      spawnHeartBurst(5);
+    });
+
+    // Playful "No" Button (Smooth Dodge)
+    const noBtn = document.getElementById("no-btn");
+    let noCount = 0;
+    function dodgeNoButton(e) {
+      e.preventDefault();
+      noCount++;
+      noBtn.textContent = CONFIG.noButtonTexts[noCount % CONFIG.noButtonTexts.length];
+
+      const maxX = Math.min(130, window.innerWidth * 0.25);
+      const maxY = Math.min(110, window.innerHeight * 0.16);
+      const randX = (Math.random() * 2 - 1) * maxX;
+      const randY = (Math.random() * 2 - 1) * maxY;
+
+      gsap.to(noBtn, {
+        x: randX,
+        y: randY,
+        duration: 0.32,
+        ease: "power2.out"
+      });
+    }
+
+    noBtn.addEventListener("mouseenter", dodgeNoButton);
+    noBtn.addEventListener("touchstart", dodgeNoButton, { passive: false });
+    noBtn.addEventListener("click", dodgeNoButton);
+
+    // "Yes" Celebration
+    document.getElementById("yes-btn").addEventListener("click", () => {
+      goToStage(5);
+      playJoyChord();
+      spawnHeartBurst(26);
+      confetti({
+        particleCount: 130,
+        spread: 85,
+        origin: { y: 0.6 }
+      });
+    });
+
+    // Flying Hearts Helper
+    function spawnHeartBurst(count = 10) {
+      const emojis = ["💖", "❤️", "💘", "✨", "💕"];
+      for (let i = 0; i < count; i++) {
+        const heart = document.createElement("div");
+        heart.className = "flying-heart";
+        heart.textContent = emojis[i % emojis.length];
+        heart.style.left = `${20 + Math.random() * 60}%`;
+        heart.style.bottom = `${10 + Math.random() * 25}%`;
+        document.body.appendChild(heart);
+
+        gsap.to(heart, {
+          y: -(180 + Math.random() * 220),
+          x: (Math.random() * 2 - 1) * 90,
+          opacity: 0,
+          scale: 1.25,
+          duration: 1.8 + Math.random() * 1.1,
+          ease: "power1.out",
+          onComplete: () => heart.remove()
+        });
+      }
+    }
+
+    // ==========================================
+    // Web Audio API Romantic Piano & Chime
+    // ==========================================
+    let audioCtx = null;
+    let musicMuted = false;
+    let melodyInterval = null;
+
+    function startAmbientMusic() {
+      if (audioCtx) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+
+      const notes = [261.63, 329.63, 392.00, 493.88, 523.25, 392.00, 329.63];
+      let step = 0;
+
+      melodyInterval = setInterval(() => {
+        if (musicMuted || !audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(notes[step % notes.length], audioCtx.currentTime);
+
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.04, audioCtx.currentTime + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.4);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.45);
+        step++;
+      }, 950);
+    }
+
+    function playJoyChord() {
+      if (musicMuted || !audioCtx) return;
+      [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.08);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + idx * 0.08 + 1.2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.08);
+        osc.stop(audioCtx.currentTime + idx * 0.08 + 1.25);
+      });
+    }
+
+    document.getElementById("music-toggle").addEventListener("click", (e) => {
+      if (!audioCtx) startAmbientMusic();
+      musicMuted = !musicMuted;
+      e.currentTarget.textContent = musicMuted ? "🔇" : "🔊";
+    });
+
+    // ==========================================
+    // Settings Modal
+    // ==========================================
+    const modal = document.getElementById("settings-modal");
+    document.getElementById("settings-open").addEventListener("click", () => {
+      document.getElementById("cfg-wave").value = CONFIG.images.wave;
+      document.getElementById("cfg-shy").value = CONFIG.images.shy;
+      document.getElementById("cfg-kiss").value = CONFIG.images.kiss;
+      document.getElementById("cfg-propose").value = CONFIG.images.propose;
+      document.getElementById("cfg-wa-number").value = CONFIG.whatsappNumber;
+      modal.classList.add("open");
+    });
+
+    document.getElementById("close-settings").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    document.querySelectorAll('#settings-modal input[type="file"]').forEach(input => {
+      input.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        const key = e.target.dataset.target;
+        if (file && key) {
+          const url = URL.createObjectURL(file);
+          CONFIG.images[key] = url;
+          document.getElementById(`cfg-${key}`).value = url;
+          applyImages();
+        }
+      });
+    });
+
+    document.getElementById("save-settings").addEventListener("click", () => {
+      CONFIG.images.wave = document.getElementById("cfg-wave").value.trim() || CONFIG.images.wave;
+      CONFIG.images.shy = document.getElementById("cfg-shy").value.trim() || CONFIG.images.shy;
+      CONFIG.images.kiss = document.getElementById("cfg-kiss").value.trim() || CONFIG.images.kiss;
+      CONFIG.images.propose = document.getElementById("cfg-propose").value.trim() || CONFIG.images.propose;
+      CONFIG.whatsappNumber = document.getElementById("cfg-wa-number").value.trim() || CONFIG.whatsappNumber;
+      applyImages();
+      modal.classList.remove("open");
+    });
+
+    // ==========================================
+    // Three.js 3D Particles & Crystal Hearts
+    // ==========================================
+    const canvas = document.getElementById("bg-canvas");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 6;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    // Glowing Particles
+    const starCount = 320;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount * 3; i++) {
+      starPositions[i] = (Math.random() - 0.5) * 18;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xffb3d1, size: 0.06, transparent: true, opacity: 0.75 });
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
+
+    // 3D Crystal Hearts
+    const heartShape = new THREE.Shape();
+    heartShape.moveTo(0, 0.25);
+    heartShape.bezierCurveTo(0, 0.4, -0.3, 0.55, -0.5, 0.35);
+    heartShape.bezierCurveTo(-0.75, 0.1, -0.45, -0.25, 0, -0.6);
+    heartShape.bezierCurveTo(0.45, -0.25, 0.75, 0.1, 0.5, 0.35);
+    heartShape.bezierCurveTo(0.3, 0.55, 0, 0.4, 0, 0.25);
+
+    const extrudeGeo = new THREE.ExtrudeGeometry(heartShape, { depth: 0.14, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04 });
+    const heartMat = new THREE.MeshPhongMaterial({ color: 0xff3b7f, shininess: 110, specular: 0xffd166 });
+
+    const hearts = [];
+    for (let i = 0; i < 8; i++) {
+      const mesh = new THREE.Mesh(extrudeGeo, heartMat);
+      mesh.position.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4 - 1);
+      mesh.scale.setScalar(0.45 + Math.random() * 0.35);
+      scene.add(mesh);
+      hearts.push({ mesh, speed: 0.004 + Math.random() * 0.004 });
+    }
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xff85a1, 1.4);
+    dirLight.position.set(3, 5, 4);
+    scene.add(dirLight);
+
+    function shiftLightingWarm() {
+      gsap.to(dirLight.color, { r: 1, g: 0.78, b: 0.35, duration: 1.2 });
+      gsap.to(camera.position, { z: 5.2, duration: 1.2, ease: "power2.out" });
+    }
+
+    let pointerX = 0, pointerY = 0;
+    window.addEventListener("pointermove", (e) => {
+      pointerX = (e.clientX / window.innerWidth - 0.5) * 0.6;
+      pointerY = (e.clientY / window.innerHeight - 0.5) * 0.6;
+    });
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      stars.rotation.y += 0.0008;
+      hearts.forEach((h, idx) => {
+        h.mesh.rotation.y += h.speed * 3;
+        h.mesh.position.y += Math.sin(Date.now() * 0.001 + idx) * 0.002;
+      });
+      camera.position.x += (pointerX - camera.position.x) * 0.04;
+      camera.position.y += (-pointerY - camera.position.y) * 0.04;
+      renderer.render(scene, camera);
+    }
+    animate3D();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
